@@ -69,7 +69,7 @@
         tx.textContent = isNum ? n.n : n.op;
         g.appendChild(tx);
         if (rdy) g.addEventListener("click", function () { solve(n); });
-        else if (!isNum) g.addEventListener("click", function () { FL.sfx && FL.sfx.bad(); hint.textContent = ctx.pick({ en: "Solve the lower parts first!", zh: "先算下面的部分！" }); });
+        else if (!isNum) g.addEventListener("click", function () { ctx.bad(); hint.textContent = ctx.pick({ en: "Solve the lower parts first!", zh: "先算下面的部分！" }); });
         s.appendChild(g);
       });
       holder.appendChild(s);

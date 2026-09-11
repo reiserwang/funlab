@@ -81,7 +81,7 @@
 
     function pick(idx, rd, b) {
       var correct = rd.type === "stack" ? rd.items.length - 1 : 0;
-      if (idx !== correct) { FL.sfx && FL.sfx.bad(); FL.pulse(b, "anim-shake"); card.querySelector("#fb").textContent = ctx.pick({ en: "Not that one — try again! 🤗", zh: "不是這個 —— 再試一次！🤗" }); return; }
+      if (idx !== correct) { ctx.bad(); FL.pulse(b, "anim-shake"); card.querySelector("#fb").textContent = ctx.pick({ en: "Not that one — try again! 🤗", zh: "不是這個 —— 再試一次！🤗" }); return; }
       FL.sfx && FL.sfx.good(); FL.pulse(b, "anim-pop");
       i++;
       if (i >= rounds.length) { setTimeout(done, 380); return; }

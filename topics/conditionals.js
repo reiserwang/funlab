@@ -64,7 +64,7 @@
     }
 
     function pick(o, b) {
-      if (!o.ok) { FL.sfx && FL.sfx.bad(); FL.pulse(b, "anim-shake"); card.querySelector("#fb").textContent = ctx.pick({ en: "Not quite — try again! 🤗", zh: "還不對 —— 再試一次！🤗" }); return; }
+      if (!o.ok) { ctx.bad(); FL.pulse(b, "anim-shake"); card.querySelector("#fb").textContent = ctx.pick({ en: "Not quite — try again! 🤗", zh: "還不對 —— 再試一次！🤗" }); return; }
       FL.sfx && FL.sfx.good(); FL.pulse(b, "anim-pop");
       i++;
       if (i >= rounds.length) { setTimeout(done, 380); return; }

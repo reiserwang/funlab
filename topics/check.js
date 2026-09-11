@@ -59,7 +59,7 @@
     }
 
     function pick(said, b) {
-      if (said !== rounds[i].ok) { FL.sfx && FL.sfx.bad(); FL.pulse(b, "anim-shake"); card.querySelector("#fb").textContent = ctx.pick({ en: "Check again carefully… 🔎", zh: "再仔細檢查一次… 🔎" }); return; }
+      if (said !== rounds[i].ok) { ctx.bad(); FL.pulse(b, "anim-shake"); card.querySelector("#fb").textContent = ctx.pick({ en: "Check again carefully… 🔎", zh: "再仔細檢查一次… 🔎" }); return; }
       FL.sfx && FL.sfx.good(); FL.pulse(b, "anim-pop");
       i++;
       if (i >= rounds.length) { setTimeout(done, 380); return; }

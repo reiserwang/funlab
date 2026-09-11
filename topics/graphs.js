@@ -32,15 +32,16 @@
     },
 
     lab: function (root, ctx) {
+      // budget = shortest-path length, so wandering at random doesn't win
       FL.stages(root, ctx, [
-        function (r, done) { stage(r, ctx, G1, "A", "C", done); },
-        function (r, done) { stage(r, ctx, G2, "A", "F", done); },
-        function (r, done) { stage(r, ctx, G2, "A", "E", done); }
+        function (r, done) { stage(r, ctx, G1, "A", "C", 2, done); },
+        function (r, done) { stage(r, ctx, G2, "A", "F", 3, done); },
+        function (r, done) { stage(r, ctx, G2, "A", "E", 2, done); }
       ]);
     }
   });
 
-  function stage(root, ctx, g, start, target, done) {
+  function stage(root, ctx, g, start, target, maxHops, done) {
     var ids = Object.keys(g.nodes), cur = start, hops = 0;
     var card = ctx.el("div", { class: "card center" });
     var holder = ctx.el("div", { class: "treebox" });
@@ -73,13 +74,19 @@
       });
       holder.appendChild(s);
       card.appendChild(holder);
-      card.appendChild(ctx.el("div", { class: "scoreline", text: ctx.pick({ en: "Hops: ", zh: "跳了：" }) + hops }));
-      card.appendChild(ctx.el("p", { class: "hint", text: msg || ctx.pick({ en: "Tap a green-circled friend joined to you.", zh: "點和你相連、亮綠圈的朋友。" }) }));
+      card.appendChild(ctx.el("div", { class: "scoreline", text: ctx.pick({ en: "Hops: ", zh: "跳了：" }) + hops + " / " + maxHops }));
+      card.appendChild(ctx.el("p", { class: "hint", text: msg || ctx.pick({ en: "Plan the shortest route, then tap a green-circled friend.", zh: "先想好最短路線，再點亮綠圈的朋友。" }) }));
     }
 
     function hop(id) {
       cur = id; hops++;
       if (id === target) { if (FL.sfx) FL.sfx.good(); setTimeout(done, 320); return; }
+      if (hops >= maxHops) { // out of moves — back to start, think again
+        ctx.bad();
+        cur = start; hops = 0;
+        draw(ctx.pick({ en: "Out of hops! 🔙 Back to start — find a SHORTER route.", zh: "步數用完了！🔙 回到起點 —— 找一條更短的路。" }));
+        return;
+      }
       if (FL.sfx) FL.sfx.hop();
       draw();
     }

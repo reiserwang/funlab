@@ -62,11 +62,63 @@
       '</svg>';
   }
 
-  // --- stars ---
-  function stars() { try { return JSON.parse(localStorage.getItem("funlab.stars") || "{}"); } catch (e) { return {}; } }
-  function hasStar(id) { return !!stars()[id]; }
-  function giveStar(id) { var s = stars(); s[id] = true; localStorage.setItem("funlab.stars", JSON.stringify(s)); }
-  function starTotal() { return Object.keys(stars()).length; }
+  // --- progress: per-topic records {stage, run, best, total, plays, done} ---
+  var progress = (function () {
+    var data;
+    try { data = JSON.parse(localStorage.getItem("funlab.progress") || "null"); } catch (e) { data = null; }
+    if (!data) {
+      data = {};
+      // migrate old boolean stars
+      try {
+        var old = JSON.parse(localStorage.getItem("funlab.stars") || "{}");
+        for (var k in old) if (old[k]) data[k] = { done: true };
+      } catch (e) {}
+    }
+    return data;
+  })();
+  function saveProgress() {
+    localStorage.setItem("funlab.progress", JSON.stringify(progress));
+    if (FL.pushProgress) FL.pushProgress(); // server sync hook (profiles.js)
+  }
+  function rec(id) { return progress[id] || (progress[id] = {}); }
+  FL.progress = {
+    get: rec,
+    all: function () { return progress; },
+    // merge a server copy: keep the further stage / higher best of each
+    merge: function (remote) {
+      for (var id in remote) {
+        var r = remote[id], l = rec(id);
+        if (r.done) l.done = true;
+        if ((r.best || 0) > (l.best || 0)) l.best = r.best;
+        if ((r.stage || 0) > (l.stage || 0)) { l.stage = r.stage; l.run = r.run || 0; }
+        if ((r.plays || 0) > (l.plays || 0)) l.plays = r.plays;
+        if (r.total) l.total = r.total;
+      }
+      localStorage.setItem("funlab.progress", JSON.stringify(progress));
+    },
+    stageClear: function (id, stageIdx, pts, total) {
+      var r = rec(id);
+      r.total = total;
+      r.stage = stageIdx + 1;
+      r.run = (r.run || 0) + pts;
+      saveProgress();
+    },
+    finish: function (id) { // returns {score, best, isNewBest, isFirst}
+      var r = rec(id);
+      var score = r.run || 0;
+      var isFirst = !r.done;
+      var isNewBest = score > (r.best || 0);
+      if (isNewBest) r.best = score;
+      r.done = true;
+      r.plays = (r.plays || 0) + 1;
+      r.stage = 0; r.run = 0; // next visit starts fresh
+      saveProgress();
+      return { score: score, best: r.best, isNewBest: isNewBest, isFirst: isFirst };
+    },
+    restart: function (id) { var r = rec(id); r.stage = 0; r.run = 0; saveProgress(); }
+  };
+  function hasStar(id) { return !!rec(id).done; }
+  function starTotal() { var n = 0; for (var k in progress) if (progress[k].done) n++; return n; }
 
   function refreshStarCount() {
     var sc = document.getElementById("starcount");
@@ -74,13 +126,16 @@
   }
 
   // --- celebration overlay: the beaker fills up ---
-  function celebrate(id, isNew) {
+  function celebrate(id, res) {
     var app = document.getElementById("app");
     var color = (FL.topics[id] && FL.topics[id].color) || "#21c16b";
     var card = el("div", { class: "celebrate" },
       el("div", { html: beakerSVG(color, true, "win", "bigbeaker") }),
       el("h2", { text: FL.s("win") }),
-      el("p", { class: "big", text: isNew ? FL.s("starGot") : FL.s("alreadyStar") }),
+      el("p", { class: "big", text: res.isFirst ? FL.s("starGot") : FL.s("alreadyStar") }),
+      el("p", { class: "scorebig" },
+        FL.s("score") + " " + res.score + " · " +
+        (res.isNewBest ? FL.s("newBest") : FL.s("best") + " " + res.best)),
       el("div", { class: "btnrow" },
         el("button", { class: "btn primary", text: FL.s("home"), onclick: function () { location.hash = "#/"; } }),
         el("button", { class: "btn", text: FL.s("retry"), onclick: function () { FL.render(); } })
@@ -91,25 +146,28 @@
 
   // --- the context handed to each topic's tutorial()/lab() ---
   function makeCtx(topic) {
-    return {
+    var ctx = {
       el: el,
       pick: FL.pick,
       s: FL.s,
+      id: topic.id,
+      mistakes: 0, // reset by FL.stages at each stage start
       get lang() { return FL.lang; },
       // call when the kid solves the lab
       win: function () {
-        var isNew = !hasStar(topic.id);
-        if (isNew) { giveStar(topic.id); refreshStarCount(); }
+        var res = FL.progress.finish(topic.id);
+        refreshStarCount();
         if (FL.sfx) FL.sfx.win();
         FL.speak(FL.s("win"));
-        celebrate(topic.id, isNew);
+        celebrate(topic.id, res);
       },
       good: function () { if (FL.sfx) FL.sfx.good(); },
-      bad: function () { if (FL.sfx) FL.sfx.bad(); },
+      bad: function () { ctx.mistakes++; if (FL.sfx) FL.sfx.bad(); },
       speak: function (t) { FL.speak(t); },
       goLab: function () { location.hash = "#/" + topic.id + "/lab"; },
       goHome: function () { location.hash = "#/"; }
     };
+    return ctx;
   }
 
   // --- shared tutorial stepper (used by every topic) ---
@@ -143,6 +201,8 @@
 
   // --- multi-stage lab engine: builders run in order, star after the last ---
   // builders: [function(stageRoot, done){ ...call done() when this stage is solved }]
+  // Each stage is worth 100 pts, −10 per mistake (ctx.bad), floor 30. Cleared
+  // stages persist, so a kid can leave and pick up where they stopped.
   FL.stages = function (root, ctx, builders) {
     var i = 0, N = builders.length;
     function bar() {
@@ -153,27 +213,45 @@
       );
     }
     function run() {
+      ctx.mistakes = 0;
       root.innerHTML = "";
       root.appendChild(bar());
       var sr = el("div", {});
       root.appendChild(sr);
       builders[i](sr, function () {
+        var pts = Math.max(30, 100 - ctx.mistakes * 10);
+        FL.progress.stageClear(ctx.id, i, pts, N);
         i++;
         if (i >= N) { ctx.win(); return; }
-        clear();
+        clear(pts);
       });
     }
-    function clear() {
+    function clear(pts) {
       if (FL.sfx) FL.sfx.stage();
       FL.speak(FL.s("stageClear"));
       root.innerHTML = "";
       root.appendChild(el("div", { class: "card center" },
         el("div", { style: { fontSize: "3.4rem" }, text: "⚗️" }),
         el("h2", { style: { fontFamily: "var(--display)" }, text: FL.s("stageClear") }),
+        el("p", { class: "scorebig", text: "+" + pts + " " + FL.s("pts") }),
         el("div", { class: "btnrow" },
           el("button", { class: "btn primary big", text: FL.s("nextStage"), onclick: run }))
       ));
     }
+    // offer to resume a half-finished lab
+    var saved = FL.progress.get(ctx.id);
+    if (saved.stage > 0 && saved.stage < N) {
+      root.appendChild(el("div", { class: "card center" },
+        el("div", { style: { fontSize: "3.4rem" }, text: "🧪" }),
+        el("h2", { text: FL.s("welcomeBack") }),
+        el("p", { class: "big", text: FL.s("resumeAt") + " " + (saved.stage + 1) + " / " + N + " · " + FL.s("score") + " " + (saved.run || 0) }),
+        el("div", { class: "btnrow" },
+          el("button", { class: "btn primary big", text: FL.s("continue"), onclick: function () { i = saved.stage; run(); } }),
+          el("button", { class: "btn", text: FL.s("startOver"), onclick: function () { FL.progress.restart(ctx.id); i = 0; run(); } }))
+      ));
+      return;
+    }
+    if (saved.run) FL.progress.restart(ctx.id); // stale finished-run leftovers
     run();
   };
 
@@ -195,16 +273,23 @@
     var grid = el("div", { class: "grid" });
     FL.order.forEach(function (id, i) {
       var t = FL.topics[id];
-      var done = hasStar(id);
+      var r = FL.progress.get(id);
+      var done = !!r.done, midway = !done && (r.stage || 0) > 0;
+      var status = done ? FL.s("collected") : (midway ? FL.s("inProgress") : FL.s("ready"));
       grid.appendChild(
         el("a", { class: "tile", href: "#/" + id + "/tutorial", style: { "--c": t.color } },
           el("div", { class: "tile-top" },
             el("span", { class: "tile-no", text: "EXP " + ("0" + (i + 1)).slice(-2) }),
-            el("span", { class: "tile-status " + (done ? "done" : "ready"), text: done ? FL.s("collected") : FL.s("ready") })
+            el("span", { class: "tile-status " + (done ? "done" : "ready"), text: status })
           ),
           el("div", { class: "flask-wrap", html: beakerSVG(t.color, done, i) }),
           el("div", { class: "tile-title", text: FL.pick(t.title) }),
-          el("div", { class: "tile-blurb", text: FL.pick(t.blurb) })
+          el("div", { class: "tile-blurb", text: FL.pick(t.blurb) }),
+          (r.best || midway) ? el("div", { class: "tile-record" },
+            r.best ? el("span", { text: "🏆 " + r.best }) : null,
+            midway && r.total ? el("span", { class: "stagepips" },
+              Array.apply(null, Array(r.total)).map(function (_, n) { return el("i", { class: n < r.stage ? "done" : "" }); })) : null
+          ) : null
         )
       );
     });

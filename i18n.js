@@ -21,7 +21,27 @@ FunLab.strings = {
   win:          { en: "Experiment complete! 🎉", zh: "實驗成功！🎉" },
   starGot:      { en: "NEW SPECIMEN COLLECTED", zh: "收集到新標本" },
   alreadyStar:  { en: "SPECIMEN ALREADY ON THE SHELF", zh: "這個標本已經收集過了" },
-  footer:       { en: "FUN LAB · RUNS OFFLINE · NO INTERNET NEEDED", zh: "FUN LAB · 離線執行 · 不需網路" }
+  footer:       { en: "FUN LAB · RUNS OFFLINE · NO INTERNET NEEDED", zh: "FUN LAB · 離線執行 · 不需網路" },
+  score:        { en: "Score:", zh: "分數：" },
+  best:         { en: "Best:", zh: "最高分：" },
+  newBest:      { en: "NEW BEST! 🏆", zh: "新紀錄！🏆" },
+  pts:          { en: "points", zh: "分" },
+  inProgress:   { en: "In progress…", zh: "進行中…" },
+  welcomeBack:  { en: "Welcome back!", zh: "歡迎回來！" },
+  resumeAt:     { en: "You were on stage", zh: "你上次玩到關卡" },
+  continue:     { en: "Keep going ▶", zh: "繼續 ▶" },
+  startOver:    { en: "Start over", zh: "重新開始" },
+  profile:      { en: "Profile", zh: "個人檔案" },
+  signIn:       { en: "Sign in", zh: "登入" },
+  signUp:       { en: "New scientist", zh: "新科學家" },
+  signOut:      { en: "Sign out", zh: "登出" },
+  yourName:     { en: "Your name", zh: "你的名字" },
+  yourPin:      { en: "Secret PIN (4 digits)", zh: "密碼（4 位數字）" },
+  loginBad:     { en: "Wrong name or PIN — try again!", zh: "名字或密碼不對，再試一次！" },
+  nameTaken:    { en: "That name is taken — pick another!", zh: "這個名字已經有人用了，換一個吧！" },
+  hello:        { en: "Hi,", zh: "嗨，" },
+  synced:       { en: "Progress saved to your profile ✓", zh: "進度已存到你的檔案 ✓" },
+  cancel:       { en: "Cancel", zh: "取消" }
 };
 
 // current language: 'en' or 'zh', persisted

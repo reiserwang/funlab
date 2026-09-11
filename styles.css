@@ -260,3 +260,53 @@ body{
   .bar{width:36px}
   .viewbody{padding:1.2rem .9rem 2.5rem}
 }
+
+/* --- records: score line on tiles + celebration --- */
+.scorebig{font-family:var(--mono);font-size:1.15rem;font-weight:600;letter-spacing:.04em;margin:.4rem 0}
+.tile-record{display:flex;align-items:center;justify-content:center;gap:.7rem;margin-top:.45rem;
+  font-family:var(--mono);font-size:.85rem}
+.tile-record .stagepips{display:inline-flex}
+.tile-record .stagepips i{width:9px;height:9px;border-width:2px}
+
+/* --- profile --- */
+#profilebtn{font-family:var(--mono);font-size:.85rem;cursor:pointer}
+.modal-back{position:fixed;inset:0;background:rgba(27,36,64,.45);display:flex;
+  align-items:center;justify-content:center;z-index:50;padding:1rem}
+.modal{background:var(--card,#fff);border:3px solid var(--ink,#1b2440);border-radius:18px;
+  padding:1.4rem 1.6rem;max-width:340px;width:100%;text-align:center;box-shadow:6px 6px 0 rgba(27,36,64,.25)}
+.modal h2{font-family:var(--display);margin:.2rem 0 .8rem}
+.modal input{display:block;width:100%;box-sizing:border-box;margin:.45rem 0;padding:.65rem .8rem;
+  font-size:1.05rem;font-family:inherit;border:2.5px solid var(--ink,#1b2440);border-radius:12px;text-align:center}
+.modal .err{color:#d6336c;font-family:var(--mono);font-size:.85rem;min-height:1.2em;margin:.3rem 0}
+
+/* --- robot: program strip --- */
+.prog{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;
+  min-height:52px;margin:.8rem auto;padding:.5rem;max-width:420px;
+  border:2.5px dashed var(--ink);border-radius:14px}
+.progblock{font-size:1.4rem;padding:.3rem .45rem;border:2.5px solid var(--ink);border-radius:10px;
+  background:var(--card,#fff);cursor:pointer}
+.progblock.running{background:var(--hi,#ffd43b)}
+.progblock:hover{transform:scale(1.08)}
+
+/* --- scale: coins + pans --- */
+.coinrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:48px;margin:.6rem 0}
+.coin{position:relative;font-size:2rem;background:none;border:none;cursor:pointer;padding:2px}
+.coin:hover{transform:scale(1.12)}
+.coin::after{content:attr(data-n);position:absolute;right:-4px;bottom:-2px;
+  min-width:1.15em;padding:0 2px;border-radius:999px;background:#fff;border:2px solid var(--ink,#1b2440);
+  font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--ink,#1b2440);pointer-events:none}
+.pans{display:flex;align-items:center;justify-content:center;gap:.6rem;margin:.5rem 0}
+.pan{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-content:center;
+  min-width:96px;min-height:64px;padding:.4rem;border:3px solid var(--ink);border-radius:12px;
+  background:var(--paper,#fdf6e3)}
+.pivot{font-size:2rem}
+
+/* --- binary: bit switches --- */
+.bits{display:flex;gap:10px;justify-content:center;margin:.9rem 0;flex-wrap:wrap}
+.bit{display:flex;flex-direction:column;align-items:center;gap:4px;padding:.5rem .6rem;
+  border:3px solid var(--ink);border-radius:14px;background:var(--card,#fff);cursor:pointer;
+  font-family:var(--mono)}
+.bit .bulb{font-size:1.9rem}
+.bit .bitval{font-size:.95rem;font-weight:700}
+.bit.on{background:#fff9db;box-shadow:0 0 0 3px #ffd43b inset}
+button.bit:hover{transform:translateY(-2px)}

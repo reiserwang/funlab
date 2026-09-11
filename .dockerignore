@@ -1,0 +1,8 @@
+.git
+data
+*.test.js
+.workspace
+.agent
+.claude
+GEMINI.md
+CLAUDE.md

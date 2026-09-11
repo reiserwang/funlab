@@ -12,3 +12,7 @@
 # Agent docs (local only, not part of the app)
 GEMINI.md
 CLAUDE.md
+
+# Server data (accounts db + cookie secret) — never commit
+data/
+.DS_Store
